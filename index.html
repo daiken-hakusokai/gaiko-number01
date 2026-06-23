@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>外交官ナンバー 国番号しらべ（青ナンバー）</title>
+<style>
+  :root{
+    --plate-blue:#0a48a6;
+    --plate-blue-deep:#073b8c;
+    --ink:#16202e;
+    --ink-soft:#5a6675;
+    --line:#dfe4ec;
+    --bg:#eef1f6;
+    --card:#ffffff;
+    --amber:#c8911f;
+    --amber-soft:#f6edd6;
+    --hit:#0a48a6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,system-ui,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 64px;}
+
+  /* header */
+  header{margin-bottom:22px;}
+  .eyebrow{
+    font-size:12px;letter-spacing:.18em;color:var(--ink-soft);
+    text-transform:uppercase;margin:0 0 6px;font-weight:700;
+  }
+  h1{font-size:26px;line-height:1.3;margin:0 0 8px;letter-spacing:.01em;}
+  .lead{font-size:14px;color:var(--ink-soft);margin:0;max-width:60ch;}
+
+  /* search */
+  .search-box{
+    margin:24px 0 12px;position:relative;
+  }
+  .search-box label{
+    display:block;font-size:12px;font-weight:700;color:var(--ink-soft);
+    letter-spacing:.04em;margin-bottom:8px;
+  }
+  #q{
+    width:100%;font-size:22px;font-weight:600;padding:16px 18px;
+    border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);
+    transition:border-color .15s ease, box-shadow .15s ease;
+    font-variant-numeric:tabular-nums;
+  }
+  #q::placeholder{color:#aeb6c2;font-weight:500;}
+  #q:focus{outline:none;border-color:var(--plate-blue);box-shadow:0 0 0 4px rgba(10,72,166,.12);}
+  .hint{font-size:12px;color:var(--ink-soft);margin:8px 2px 0;}
+
+  /* plate */
+  .stage{
+    display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:18px;margin:18px 0 6px;
+    transition:opacity .18s ease;
+  }
+  .stage.empty{opacity:.55;}
+  @media(max-width:520px){
+    .stage{grid-template-columns:1fr;text-align:center;justify-items:center;}
+  }
+
+  .plate{
+    width:208px;height:108px;border-radius:12px;
+    background:linear-gradient(180deg,var(--plate-blue),var(--plate-blue-deep));
+    color:#fff;position:relative;flex:none;
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.85), 0 6px 16px rgba(7,40,90,.28);
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    padding:6px 10px;
+  }
+  .plate .top{
+    font-size:12px;letter-spacing:.12em;opacity:.92;margin-bottom:2px;
+    display:flex;align-items:center;gap:7px;height:18px;
+  }
+  .plate .gai{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:19px;height:19px;border:1.6px solid #fff;border-radius:50%;
+    font-size:12px;font-weight:700;line-height:1;
+  }
+  .plate .num{
+    font-size:40px;font-weight:800;letter-spacing:.04em;line-height:1;
+    font-variant-numeric:tabular-nums;
+    font-family:"Helvetica Neue",Arial,sans-serif;
+    text-shadow:0 1px 0 rgba(0,0,0,.15);
+  }
+  .plate .num small{font-size:22px;opacity:.85;}
+  .plate.dim .num{opacity:.35;}
+
+  /* result */
+  .result{min-width:0;}
+  .result .flag{font-size:46px;line-height:1;margin-bottom:4px;}
+  .result .jp{font-size:24px;font-weight:700;margin:0;line-height:1.25;}
+  .result .en{font-size:14px;color:var(--ink-soft);margin:2px 0 10px;letter-spacing:.02em;}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;}
+  .badge{
+    font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;
+    background:#eef2f8;color:var(--plate-blue);letter-spacing:.02em;
+  }
+  .badge.amb{background:var(--amber-soft);color:var(--amber);}
+  .badge.warn{background:#fbe7e7;color:#b23b3b;}
+  .result.none .jp{color:var(--ink-soft);font-weight:600;font-size:18px;}
+  .result.none .en,.result.none .badges{display:none;}
+
+  /* list */
+  .list-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin:34px 0 10px;gap:12px;
+  }
+  .list-head h2{font-size:15px;margin:0;letter-spacing:.04em;}
+  .list-head .count{font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:8px;
+  }
+  .item{
+    display:flex;align-items:center;gap:10px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:9px 11px;cursor:pointer;text-align:left;
+    transition:border-color .12s ease, transform .05s ease;
+    font-family:inherit;color:inherit;
+  }
+  .item:hover{border-color:var(--plate-blue);}
+  .item:active{transform:scale(.985);}
+  .item:focus-visible{outline:2px solid var(--plate-blue);outline-offset:2px;}
+  .item.hit{border-color:var(--plate-blue);box-shadow:0 0 0 3px rgba(10,72,166,.12);}
+  .item .no{
+    font-size:13px;font-weight:800;color:var(--plate-blue);
+    font-variant-numeric:tabular-nums;min-width:30px;
+  }
+  .item .em{font-size:20px;line-height:1;}
+  .item .nm{min-width:0;}
+  .item .nm b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .item .nm span{display:block;font-size:11px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  .note{
+    margin-top:30px;font-size:12px;color:var(--ink-soft);
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  }
+  .note b{color:var(--ink);}
+  .empty-msg{
+    grid-column:1/-1;text-align:center;color:var(--ink-soft);
+    font-size:13px;padding:24px;
+  }
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">外交官車両ナンバー</p>
+    <h1>青ナンバー 国番号しらべ</h1>
+    <p class="lead">外交官車両（◯外・青ナンバー）の番号から国を調べます。数字を入れると、頭の数字が「国番号」、後ろ2桁が車番（<b>01＝大使</b>、02以降＝大使館関係者）として判定されます。国名（日本語・英語）でも検索できます。</p>
+  </header>
+
+  <div class="search-box">
+    <label for="q">番号 または 国名</label>
+    <input id="q" type="text" inputmode="text" autocomplete="off"
+           placeholder="例）2701、100、フランス、France">
+    <p class="hint">「2701」→ 国番号27＋車番01｜「100」→ 国番号100｜文字を入れると国名検索</p>
+  </div>
+
+  <div class="stage empty" id="stage">
+    <div class="plate dim" id="plate">
+      <div class="top"><span class="gai">外</span><span>・</span></div>
+      <div class="num" id="plateNum">––</div>
+    </div>
+    <div class="result none" id="result">
+      <div class="flag" id="rFlag">🚗</div>
+      <p class="jp" id="rJp">番号を入力してください</p>
+      <p class="en" id="rEn"></p>
+      <div class="badges" id="rBadges"></div>
+    </div>
+  </div>
+
+  <div class="list-head">
+    <h2>国番号一覧（1〜155）</h2>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <p class="note">
+    <b>出典・注意：</b>このデータは個人ブログ（2017年）の観察にもとづく非公式の一覧です。番号の割り当ては時期により変わる場合があり、欠番・重複（例：韓国 38/47/48、アメリカ 82/83/84/87、中国 91/151）や未確認の項目（110 ソマリア等）も含みます。正確性を保証するものではありません。
+  </p>
+</div>
+
+<script>
+const DATA = [
+ [1,"アフガニスタン","Afghanistan","🇦🇫"],
+ [2,"アルジェリア","Algeria","🇩🇿"],
+ [3,"アルゼンチン","Argentina","🇦🇷"],
+ [4,"オーストラリア","Australia","🇦🇺"],
+ [5,"オーストリア","Austria","🇦🇹"],
+ [6,"ベルギー","Belgium","🇧🇪"],
+ [7,"ボリビア","Bolivia","🇧🇴"],
+ [8,"ブラジル","Brazil","🇧🇷"],
+ [9,"ブルガリア","Bulgaria","🇧🇬"],
+ [10,"ミャンマー","Myanmar","🇲🇲"],
+ [11,"カナダ","Canada","🇨🇦"],
+ [12,"アルメニア","Armenia","🇦🇲"],
+ [13,"スリランカ","Sri Lanka","🇱🇰"],
+ [14,"チリ","Chile","🇨🇱"],
+ [15,"ザンビア","Zambia","🇿🇲"],
+ [16,"コロンビア","Colombia","🇨🇴"],
+ [17,"コンゴ共和国","Congo","🇨🇬"],
+ [18,"コスタリカ","Costa Rica","🇨🇷"],
+ [19,"キューバ","Cuba","🇨🇺"],
+ [20,"チェコ","Czech","🇨🇿"],
+ [21,"デンマーク","Denmark","🇩🇰"],
+ [22,"ドミニカ共和国","Dominican","🇩🇴"],
+ [23,"エクアドル","Ecuador","🇪🇨"],
+ [24,"エルサルバドル","El Salvador","🇸🇻"],
+ [25,"エチオピア","Ethiopia","🇪🇹"],
+ [26,"フィンランド","Finland","🇫🇮"],
+ [27,"フランス","France","🇫🇷"],
+ [28,"ガボン","Gabon","🇬🇦"],
+ [29,"ドイツ","Germany","🇩🇪"],
+ [30,"ガーナ","Ghana","🇬🇭"],
+ [31,"ギリシャ","Greece","🇬🇷"],
+ [32,"グアテマラ","Guatemala","🇬🇹"],
+ [33,"カタール","Qatar","🇶🇦"],
+ [34,"ハイチ","Haiti","🇭🇹"],
+ [35,"バチカン","Vatican","🇻🇦"],
+ [36,"ホンジュラス","Honduras","🇭🇳"],
+ [37,"ハンガリー","Hungary","🇭🇺"],
+ [38,"韓国","Korea","🇰🇷"],
+ [39,"インド","India","🇮🇳"],
+ [40,"インドネシア","Indonesia","🇮🇩"],
+ [41,"イラン","Iran","🇮🇷"],
+ [42,"イラク","Iraq","🇮🇶"],
+ [43,"イスラエル","Israel","🇮🇱"],
+ [44,"イタリア","Italy","🇮🇹"],
+ [45,"コートジボワール","Cote d'Ivoire","🇨🇮"],
+ [46,"セネガル","Senegal","🇸🇳"],
+ [47,"韓国","Korea","🇰🇷"],
+ [48,"韓国","Korea","🇰🇷"],
+ [49,"クウェート","Kuwait","🇰🇼"],
+ [50,"ラオス","Laos","🇱🇦"],
+ [51,"レバノン","Lebanon","🇱🇧"],
+ [52,"リベリア","Liberia","🇱🇷"],
+ [53,"マダガスカル","Madagascar","🇲🇬"],
+ [54,"マレーシア","Malaysia","🇲🇾"],
+ [55,"メキシコ","Mexico","🇲🇽"],
+ [56,"モロッコ","Morocco","🇲🇦"],
+ [57,"ネパール","Nepal","🇳🇵"],
+ [58,"オランダ","Netherlands","🇳🇱"],
+ [59,"ニュージーランド","New Zealand","🇳🇿"],
+ [60,"ニカラグア","Nicaragua","🇳🇮"],
+ [61,"ナイジェリア","Nigeria","🇳🇬"],
+ [62,"ノルウェー","Norway","🇳🇴"],
+ [63,"パキスタン","Pakistan","🇵🇰"],
+ [64,"パナマ","Panama","🇵🇦"],
+ [65,"パラグアイ","Paraguay","🇵🇾"],
+ [66,"ペルー","Peru","🇵🇪"],
+ [67,"フィリピン","Philippines","🇵🇭"],
+ [68,"ポーランド","Poland","🇵🇱"],
+ [69,"ポルトガル","Portugal","🇵🇹"],
+ [70,"ルーマニア","Romania","🇷🇴"],
+ [71,"サウジアラビア","Saudi Arabia","🇸🇦"],
+ [72,"シンガポール","Singapore","🇸🇬"],
+ [73,"スペイン","Spain","🇪🇸"],
+ [74,"スウェーデン","Sweden","🇸🇪"],
+ [75,"スイス","Switzerland","🇨🇭"],
+ [76,"タンザニア","Tanzania","🇹🇿"],
+ [77,"タイ","Thailand","🇹🇭"],
+ [78,"トルコ","Turkey","🇹🇷"],
+ [79,"ロシア","Russia","🇷🇺"],
+ [80,"エジプト","Egypt","🇪🇬"],
+ [81,"イギリス","United Kingdom","🇬🇧"],
+ [82,"アメリカ","U.S.A","🇺🇸"],
+ [83,"アメリカ","U.S.A","🇺🇸"],
+ [84,"アメリカ","U.S.A","🇺🇸"],
+ [85,"ウルグアイ","Uruguay","🇺🇾"],
+ [86,"ベネズエラ","Venezuela","🇻🇪"],
+ [87,"アメリカ","U.S.A","🇺🇸"],
+ [88,"セルビア＆モンテネグロ","Serbia","🇷🇸"],
+ [89,"リビア","Libya","🇱🇾"],
+ [90,"バングラデシュ","Bangladesh","🇧🇩"],
+ [91,"中国","China","🇨🇳"],
+ [92,"ギニア","Guinea","🇬🇳"],
+ [93,"スーダン","Sudan","🇸🇩"],
+ [94,"スロベニア","Slovenia","🇸🇮"],
+ [95,"アイルランド","Ireland","🇮🇪"],
+ [96,"モンゴル","Mongolia","🇲🇳"],
+ [97,"スロバキア","Slovakia","🇸🇰"],
+ [98,"アラブ首長国連邦","U.A.E","🇦🇪"],
+ [99,"ヨルダン","Jordan","🇯🇴"],
+ [100,"ベトナム","Viet Nam","🇻🇳"],
+ [101,"パプアニューギニア","Papua New Guinea","🇵🇬"],
+ [102,"チュニジア","Tunisia","🇹🇳"],
+ [103,"シリア","Syria","🇸🇾"],
+ [104,"ケニア","Kenya","🇰🇪"],
+ [105,"オマーン","Oman","🇴🇲"],
+ [106,"ルワンダ","Rwanda","🇷🇼"],
+ [107,"フィジー","Fiji","🇫🇯"],
+ [108,"イエメン","Yemen","🇾🇪"],
+ [109,"ジンバブエ","Zimbabwe","🇿🇼"],
+ [110,"ソマリア（要確認）","Somalia","🇸🇴"],
+ [111,"ブルネイ","Brunei","🇧🇳"],
+ [112,"ルクセンブルク","Luxembourg","🇱🇺"],
+ [113,"カメルーン","Cameroon","🇨🇲"],
+ [114,"ジブチ","Djibouti","🇩🇯"],
+ [115,"ミクロネシア","Micronesia","🇫🇲"],
+ [116,"モーリタニア","Mauritania","🇲🇷"],
+ [117,"ナミビア","Namibia","🇳🇦"],
+ [118,"EU（欧州連合）","EU","🇪🇺"],
+ [119,"南アフリカ","South Africa","🇿🇦"],
+ [120,"ジャマイカ","Jamaica","🇯🇲"],
+ [121,"マラウイ","Malawi","🇲🇼"],
+ [122,"クロアチア","Croatia","🇭🇷"],
+ [123,"モザンビーク","Mozambique","🇲🇿"],
+ [124,"ブルキナファソ","Burkina Faso","🇧🇫"],
+ [125,"カンボジア","Cambodia","🇰🇭"],
+ [126,"ウガンダ","Uganda","🇺🇬"],
+ [127,"ウクライナ","Ukraine","🇺🇦"],
+ [128,"ベラルーシ","Belarus","🇧🇾"],
+ [129,"マーシャル諸島","Marshall","🇲🇭"],
+ [130,"ウズベキスタン","Uzbekistan","🇺🇿"],
+ [131,"カザフスタン","Kazakhstan","🇰🇿"],
+ [132,"ボツワナ","Botswana","🇧🇼"],
+ [133,"エストニア","Estonia","🇪🇪"],
+ [134,"リトアニア","Lithuania","🇱🇹"],
+ [135,"ボスニア＆ヘルツェゴビナ","Bosnia & Herzeg.","🇧🇦"],
+ [136,"アンゴラ","Angola","🇦🇴"],
+ [137,"アイスランド","Iceland","🇮🇸"],
+ [138,"ベリーズ","Belize","🇧🇿"],
+ [139,"マリ","Mali","🇲🇱"],
+ [140,"サンマリノ","San Marino","🇸🇲"],
+ [141,"ベナン","Benin","🇧🇯"],
+ [142,"エリトリア","Eritrea","🇪🇷"],
+ [143,"キルギス","Kyrgyz","🇰🇬"],
+ [144,"バーレーン","Bahrain","🇧🇭"],
+ [145,"アゼルバイジャン","Azerbaijan","🇦🇿"],
+ [146,"アルバニア","Albania","🇦🇱"],
+ [147,"ラトビア","Latvia","🇱🇻"],
+ [148,"東ティモール","Timor-Leste","🇹🇱"],
+ [149,"モルディブ","Maldives","🇲🇻"],
+ [150,"レソト","Lesotho","🇱🇸"],
+ [151,"中国","China","🇨🇳"],
+ [152,"ジョージア","Georgia","🇬🇪"],
+ [153,"タジキスタン","Tajikistan","🇹🇯"],
+ [154,"サモア","Samoa","🇼🇸"],
+ [155,"トーゴ","Togo","🇹🇬"]
+].map(([no,jp,en,flag])=>({no,jp,en,flag}));
+
+const byNo = Object.fromEntries(DATA.map(d=>[d.no,d]));
+
+const q = document.getElementById('q');
+const stage = document.getElementById('stage');
+const plate = document.getElementById('plate');
+const plateNum = document.getElementById('plateNum');
+const result = document.getElementById('result');
+const rFlag = document.getElementById('rFlag');
+const rJp = document.getElementById('rJp');
+const rEn = document.getElementById('rEn');
+const rBadges = document.getElementById('rBadges');
+const grid = document.getElementById('grid');
+const count = document.getElementById('count');
+
+let activeNo = null;
+
+// Parse a numeric string into {country, seq}
+function parseNumber(digits){
+  // direct country code: 1-3 digits that match an existing country
+  if(digits.length <= 3){
+    const n = parseInt(digits,10);
+    if(byNo[n]) return {country:n, seq:null};
+    return {country:null, seq:null};
+  }
+  // 4 digits -> 2-digit country + 2-digit seq
+  if(digits.length === 4){
+    const c = parseInt(digits.slice(0,2),10);
+    const s = digits.slice(2);
+    if(byNo[c]) return {country:c, seq:s};
+  }
+  // 5 digits -> 3-digit country + 2-digit seq
+  if(digits.length === 5){
+    const c = parseInt(digits.slice(0,3),10);
+    const s = digits.slice(3);
+    if(byNo[c]) return {country:c, seq:s};
+  }
+  return {country:null, seq:null};
+}
+
+function setPlate(country, seq){
+  plate.classList.remove('dim');
+  if(seq===null){
+    plateNum.innerHTML = String(country);
+  }else{
+    plateNum.innerHTML = String(country) + '<small>-' + seq + '</small>';
+  }
+}
+
+function showCountry(country, seq){
+  const d = byNo[country];
+  activeNo = country;
+  stage.classList.remove('empty');
+  result.classList.remove('none');
+  setPlate(country, seq);
+  rFlag.textContent = d.flag;
+  rJp.textContent = d.jp;
+  rEn.textContent = d.en;
+
+  const badges = ['<span class="badge">国番号 ' + country + '</span>'];
+  if(seq !== null){
+    const sNum = parseInt(seq,10);
+    if(sNum === 1){
+      badges.push('<span class="badge amb">★ 大使の車（' + seq + '）</span>');
+    }else{
+      badges.push('<span class="badge">大使館関係者（' + seq + '）</span>');
+    }
+  }
+  if(d.jp.includes('要確認')){
+    badges.push('<span class="badge warn">要確認</span>');
+  }
+  rBadges.innerHTML = badges.join('');
+}
+
+function showNotFound(rawLabel){
+  activeNo = null;
+  stage.classList.remove('empty');
+  result.classList.add('none');
+  plate.classList.add('dim');
+  plateNum.innerHTML = '??';
+  rFlag.textContent = '🤔';
+  rJp.textContent = '該当する国番号が見つかりません';
+  rEn.textContent = '';
+  rBadges.innerHTML = '';
+}
+
+function showIdle(){
+  activeNo = null;
+  stage.classList.add('empty');
+  result.classList.add('none');
+  plate.classList.add('dim');
+  plateNum.innerHTML = '––';
+  rFlag.textContent = '🚗';
+  rJp.textContent = '番号を入力してください';
+  rEn.textContent = '';
+  rBadges.innerHTML = '';
+}
+
+function renderList(filterFn){
+  grid.innerHTML = '';
+  const items = DATA.filter(filterFn);
+  count.textContent = items.length + ' 件';
+  if(items.length === 0){
+    grid.innerHTML = '<p class="empty-msg">一致する国がありません</p>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  items.forEach(d=>{
+    const btn = document.createElement('button');
+    btn.className = 'item' + (d.no===activeNo ? ' hit':'');
+    btn.innerHTML =
+      '<span class="no">'+d.no+'</span>'+
+      '<span class="em">'+d.flag+'</span>'+
+      '<span class="nm"><b>'+d.jp+'</b><span>'+d.en+'</span></span>';
+    btn.addEventListener('click',()=>{
+      q.value = String(d.no);
+      handleInput();
+      stage.scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+    frag.appendChild(btn);
+  });
+  grid.appendChild(frag);
+}
+
+function handleInput(){
+  const raw = q.value.trim();
+  if(raw === ''){
+    showIdle();
+    renderList(()=>true);
+    return;
+  }
+  const digits = raw.replace(/[^0-9]/g,'');
+  const hasLetters = /[^0-9\s]/.test(raw);
+
+  if(digits.length > 0 && !hasLetters){
+    const {country, seq} = parseNumber(digits);
+    if(country){
+      showCountry(country, seq);
+      renderList(d=>d.no===country);
+    }else{
+      showNotFound(raw);
+      renderList(()=>false);
+    }
+  }else{
+    // name search (jp / en, case-insensitive)
+    const key = raw.toLowerCase();
+    const matches = DATA.filter(d=>
+      d.jp.toLowerCase().includes(key) || d.en.toLowerCase().includes(key)
+    );
+    if(matches.length === 1){
+      showCountry(matches[0].no, null);
+    }else if(matches.length === 0){
+      showNotFound(raw);
+    }else{
+      activeNo = null;
+      stage.classList.add('empty');
+      result.classList.add('none');
+      plate.classList.add('dim');
+      plateNum.innerHTML = '––';
+      rFlag.textContent = '🔍';
+      rJp.textContent = matches.length + ' 件ヒット';
+      rEn.textContent = '';
+      rBadges.innerHTML = '';
+    }
+    renderList(d=> d.jp.toLowerCase().includes(key) || d.en.toLowerCase().includes(key));
+  }
+}
+
+q.addEventListener('input', handleInput);
+showIdle();
+renderList(()=>true);
+</script>
+</body>
+</html>
